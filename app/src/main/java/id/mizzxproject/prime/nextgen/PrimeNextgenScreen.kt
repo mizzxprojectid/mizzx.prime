@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.HorizontalDivider
 import id.mizzxproject.prime.core.AppItem
 import id.mizzxproject.prime.core.DeviceReader
 import id.mizzxproject.prime.core.GameDb
