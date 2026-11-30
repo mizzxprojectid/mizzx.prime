@@ -147,7 +147,7 @@ private fun startSelectedGame(context: android.content.Context, game: AppItem?, 
         return
     }
     try {
-        ContextCompat.startForegroundService(context, Intent(context, NexusOverlayService::class.java))
+        ContextCompat.startForegroundService(context, Intent(context, NexusOverlayService::class.java).putExtra(NexusOverlayService.EXTRA_PKG, game.pkg))
     } catch (_: Exception) { }
     statusSetter("Menjalankan ${game.label}...")
 }

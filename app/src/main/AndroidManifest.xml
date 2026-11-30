@@ -13,6 +13,9 @@
     <!-- Smart Boost: menghentikan proses latar (izin normal, tanpa dialog). -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Slider kecerahan di panel NEXUS (opsional, diminta saat dipakai) -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <queries>
         <!-- Daftar app peluncur (untuk memilih game sendiri) -->
