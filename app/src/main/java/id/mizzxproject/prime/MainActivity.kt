@@ -198,7 +198,7 @@ fun PrimeRoot(
                     Dest.AI -> AiScreen(live, tier, showUpsell)
                     Dest.THERMAL -> ThermalScreen(live, store, changed)
                     Dest.TOUCH -> PrimeTouchScreen()
-                    Dest.NEXTGEN -> PrimeNextgenScreen()
+                    Dest.NEXTGEN -> PrimeNextgenScreen(apps)
                     Dest.HISTORY -> HistoryScreen(store, apps, tier, showUpsell)
                     Dest.VVIP -> VvipScreen(tier, okLic, (lic as? License.Result.Fail)?.reason, onLicenseChanged)
                     Dest.SETTINGS -> SettingsScreen(
