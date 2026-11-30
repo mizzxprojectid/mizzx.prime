@@ -1,6 +1,24 @@
 package id.mizzxproject.prime.overlay
 
+import android.app.Activity
 import android.app.ActivityManager
+import android.content.pm.ActivityInfo
+import android.content.ContextWrapper
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.saveable.rememberSaveable
+import java.text.SimpleDateFormat
+import java.util.Date
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -79,6 +97,7 @@ fun NexusHudScreen(store: PrimeStore) {
     var hz by remember { mutableIntStateOf(DeviceReader.refreshRate(ctx)) }
     var mode by remember { mutableStateOf(store.profile.tag) }
     var busy by remember { mutableStateOf(false) }
+    var showLauncher by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(reload) { games = withContext(Dispatchers.Default) { loadGames(ctx, store) } }
     LaunchedEffect(Unit) {
@@ -205,8 +224,8 @@ fun NexusHudScreen(store: PrimeStore) {
                     }
                 }
                 Button(
-                    onClick = { if (running && selected != null) stopHud() else launchGame() },
-                    enabled = selected != null || running,
+                    onClick = { if (running) stopHud() else showLauncher = true },
+                    enabled = true,
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = TealBtn, contentColor = Color.White, disabledContainerColor = Color(0xFF1E2C2E), disabledContentColor = Muted),
                     contentPadding = PaddingValues(horizontal = 26.dp, vertical = 12.dp)
@@ -282,6 +301,192 @@ fun NexusHudScreen(store: PrimeStore) {
             )
         }
         Spacer(Modifier.height(6.dp))
+    }
+
+    if (showLauncher) {
+        NexusLauncher(
+            games = games, selectedPkg = selected?.pkg,
+            onSelect = { selectedPkg = it; prefs.edit().putString("last_pkg", it).apply() },
+            status = status,
+            onStart = { showLauncher = false; launchGame() },
+            onOptimize = { optimize() },
+            onDisplay = { openDisplay() },
+            onReload = { reload++ },
+            onClose = { showLauncher = false }
+        )
+    }
+}
+
+private fun Context.findActivity(): Activity? {
+    var c = this
+    while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }
+    return null
+}
+
+private val HexShape = GenericShape { size, _ ->
+    val w = size.width; val h = size.height
+    moveTo(w / 2, 0f); lineTo(w, h * 0.25f); lineTo(w, h * 0.75f)
+    lineTo(w / 2, h); lineTo(0f, h * 0.75f); lineTo(0f, h * 0.25f); close()
+}
+
+/** Logo neon MIZZX NEXUS: heksagon bercahaya dengan huruf N, berdenyut pelan. */
+@Composable
+private fun GlowLogo(size: Dp, pulse: Float) {
+    Box(Modifier.size(size).graphicsLayer { scaleX = 0.94f + 0.06f * pulse; scaleY = 0.94f + 0.06f * pulse }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = this.size.width; val h = this.size.height
+            val path = Path().apply {
+                moveTo(w / 2, h * 0.04f); lineTo(w * 0.94f, h * 0.27f); lineTo(w * 0.94f, h * 0.73f)
+                lineTo(w / 2, h * 0.96f); lineTo(w * 0.06f, h * 0.73f); lineTo(w * 0.06f, h * 0.27f); close()
+            }
+            for ((k, a) in listOf(26f to 0.10f, 16f to 0.16f, 8f to 0.28f)) {
+                drawPath(path, Teal.copy(alpha = a * (0.6f + 0.4f * pulse)), style = Stroke(width = k))
+            }
+            drawPath(path, Color(0xFF2AA3AC), style = Stroke(width = 7f))
+        }
+        Text("N", color = Color(0xFF2AA3AC), fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Black)
+    }
+}
+
+/** Layar penuh bergaya Blue Magic: animasi masuk lalu pemilihan game (landscape). */
+@Composable
+private fun NexusLauncher(
+    games: List<AppItem>, selectedPkg: String?, onSelect: (String) -> Unit, status: String,
+    onStart: () -> Unit, onOptimize: () -> Unit, onDisplay: () -> Unit, onReload: () -> Unit, onClose: () -> Unit
+) {
+    val ctx = LocalContext.current
+    DisposableEffect(Unit) {
+        val act = ctx.findActivity()
+        val prev = act?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        act?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        onDispose { act?.requestedOrientation = prev }
+    }
+    var ready by remember { mutableStateOf(false) }
+    var listShown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(2200); ready = true; delay(120); listShown = true }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF050909))) {
+            Crossfade(targetState = ready, animationSpec = tween(500), label = "launcher") { isReady ->
+                if (!isReady) SplashPhase() else LauncherPhase(games, selectedPkg, listShown, status, onSelect, onStart, onOptimize, onDisplay, onReload, onClose)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplashPhase() {
+    val t = rememberInfiniteTransition(label = "pulse")
+    val pulse by t.animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "p")
+    val dots by t.animateFloat(0f, 3f, infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "d")
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        GlowLogo(96.dp, pulse)
+        Spacer(Modifier.height(18.dp))
+        Text("MIZZX PRIME NEXUS", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+        Spacer(Modifier.height(6.dp))
+        Text("Menyiapkan game space" + ".".repeat(dots.toInt() + 1), color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun LauncherPhase(
+    games: List<AppItem>, selectedPkg: String?, listShown: Boolean, status: String,
+    onSelect: (String) -> Unit, onStart: () -> Unit, onOptimize: () -> Unit, onDisplay: () -> Unit,
+    onReload: () -> Unit, onClose: () -> Unit
+) {
+    val ctx = LocalContext.current
+    var clock by remember { mutableStateOf("") }
+    var batt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        while (true) {
+            clock = fmt.format(Date())
+            batt = withContext(Dispatchers.Default) { DeviceReader.stats(ctx).battPct }
+            delay(10_000)
+        }
+    }
+    val selected = games.firstOrNull { it.pkg == selectedPkg } ?: games.firstOrNull()
+
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF0E1A1B), Color(0xFF0A1112), Color(0xFF0C1516))))) {
+        // header
+        Row(Modifier.fillMaxWidth().padding(start = 36.dp, end = 20.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("MIZZX NEXUS", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+            Spacer(Modifier.width(14.dp))
+            Text(clock, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.clip(RoundedCornerShape(4.dp)).border(BorderStroke(1.dp, Color.White), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                Text("$batt%", color = if (batt <= 20) Color(0xFFE5736B) else Color(0xFF7CD992), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.weight(1f))
+            Text("↻", color = Teal, fontSize = 20.sp, modifier = Modifier.clickable { onReload() }.padding(8.dp))
+            Text("✕", color = Color.White, fontSize = 20.sp, modifier = Modifier.clickable { onClose() }.padding(8.dp))
+        }
+
+        Row(Modifier.fillMaxSize().padding(top = 64.dp, bottom = 52.dp)) {
+            // daftar game (kiri)
+            Column(Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                if (games.isEmpty()) Text("Tidak ada game terdeteksi. Tambahkan lewat tab GAME.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 36.dp, top = 12.dp))
+                games.forEachIndexed { i, g ->
+                    val active = g.pkg == selected?.pkg
+                    AnimatedVisibility(
+                        visible = listShown,
+                        enter = slideInHorizontally(tween(380, delayMillis = i * 90)) { -it / 2 } + fadeIn(tween(380, delayMillis = i * 90))
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().height(64.dp)
+                                .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF0F4E5C), Color.Transparent)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                                .clickable { onSelect(g.pkg) }.padding(start = 36.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AppIcon(g.pkg, if (active) 46.dp else 40.dp)
+                            Spacer(Modifier.width(16.dp))
+                            Text(g.label, color = if (active) Color.White else Color(0xFF6B7A7C), fontSize = if (active) 20.sp else 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+
+            // game terpilih + Start (kanan)
+            Column(Modifier.weight(1f).fillMaxHeight().padding(end = 36.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                AnimatedVisibility(visible = listShown, enter = fadeIn(tween(500)) + slideInVertically(tween(450)) { it / 4 }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(selected?.label ?: "Pilih Game", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(14.dp))
+                        Box(
+                            Modifier.fillMaxWidth(0.85f).height(46.dp).clip(RoundedCornerShape(8.dp))
+                                .background(if (selected != null) Color(0xFF0F3E48) else Color(0xFF1E2C2E))
+                                .border(BorderStroke(1.5.dp, if (selected != null) Color(0xFF1B8CA0) else Color(0xFF2A3A3C)), RoundedCornerShape(8.dp))
+                                .clickable(enabled = selected != null) { onStart() },
+                            contentAlignment = Alignment.Center
+                        ) { Text("Start Game", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                        Spacer(Modifier.height(22.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            HexButton("＋", "Optimize", onOptimize)
+                            HexButton("⟳", "Layar", onDisplay)
+                            HexButton("↻", "Muat ulang", onReload)
+                        }
+                    }
+                }
+            }
+        }
+
+        // footer
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).clip(RoundedCornerShape(20.dp)).border(BorderStroke(1.dp, Color(0xFF2A3A3C)), RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 6.dp)) {
+            Text(status, color = Color(0xFFB3C2C2), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun HexButton(symbol: String, label: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick)) {
+        Box(Modifier.size(44.dp).clip(HexShape).background(Color(0xFF0F2E34)).border(BorderStroke(1.5.dp, Color(0xFF1B8CA0)), HexShape), contentAlignment = Alignment.Center) {
+            Text(symbol, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(label, color = Muted, fontSize = 8.sp, modifier = Modifier.padding(top = 3.dp))
     }
 }
 
