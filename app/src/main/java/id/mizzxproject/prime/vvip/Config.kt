@@ -11,15 +11,15 @@ object Config {
     const val VERSION = "1.0.0 Flagship Edition"
 
     /**
-     * GANTI dengan link kontakmu, contoh WhatsApp: "https://wa.me/6282129386452".
+     * GANTI dengan link kontakmu, contoh WhatsApp: "https://wa.me/6281234567890".
      * Selama masih berisi XXXX, tombol "Hubungi" otomatis disembunyikan.
      */
-    const val CONTACT_URL = "https://wa.me/62X82129386452"
+    const val CONTACT_URL = "https://wa.me/62XXXXXXXXXX"
 
     /** Harga tampil di layar VVIP. Kosong = tampil "Hubungi untuk harga". Contoh: "Rp25.000 / bulan". */
-    const val PRICE_PRO = "25.000"
-    const val PRICE_EXPERIENCE = "50.000"
-    const val PRICE_LIFETIME = "80.000"
+    const val PRICE_PRO = ""
+    const val PRICE_EXPERIENCE = ""
+    const val PRICE_LIFETIME = ""
 
     fun price(t: Tier): String = when (t) {
         Tier.BASIC -> "Gratis"
