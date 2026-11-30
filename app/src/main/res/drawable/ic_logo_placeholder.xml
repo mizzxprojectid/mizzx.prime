@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder logo tengah dashboard NEXTGEN. Untuk memakai logo asli, taruh file
+     res/drawable/garena_logo.png (atau .webp) — overlay otomatis memakainya, file ini tidak perlu dihapus. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1E2D"
+        android:strokeWidth="9"
+        android:strokeLineCap="butt"
+        android:pathData="M72,28 A32,32 0 1,0 80,52 L52,52" />
+</vector>

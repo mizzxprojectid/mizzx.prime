@@ -109,3 +109,21 @@ game terbuka dengan *Gaming Overlay* (tombol mengambang) di atasnya.
 Source ditulis dan dicek statis (keseimbangan sintaks, referensi simbol). **Belum dikompilasi dan belum diuji di perangkat** —
 lingkungan penulisan tidak punya Android SDK/Gradle/jaringan. Jalankan `gradle assembleDebug` / GitHub Actions dan ikuti
 daftar uji di `ANDROID_COMPATIBILITY.md`.
+
+## PRIME NEXTGEN — Gaming Control Center (overlay)
+
+Muncul otomatis setelah **START GAME** di Game Space (dashboard layar penuh di atas game). Tombol ◀ / ✕ di header:
+kembali ke game (dashboard mengecil jadi tombol "P" yang bisa digeser; ketuk untuk membuka lagi) / akhiri sesi.
+
+| Area | Isi |
+|---|---|
+| Header | Home (buka PRIME), Timer sesi (ketuk = jeda/lanjut, tekan lama = reset), Kembali ke game, Akhiri sesi |
+| Panel kiri | Crosshair Assistant, Monitor Info (HUD FPS/CPU/RAM/suhu), Monitor Emu (deteksi emulator + frekuensi tiap core), Smart DPI (100/90/80%) |
+| Tengah | Logo, CPU (GHz), RAM (GB), tombol Performance (boost sesuai profil aktif), gauge CPU+RAM |
+| Panel kanan | Optimize, Tingkatkan (ganti profil), Brightness, Refresh Rate (Auto/…Hz), Screenshot, Feature 6 (Jangan Ganggu), Feature 7, Feature 8 (slot kosong) |
+
+Ketergantungan: **Shizuku** untuk Smart DPI, Refresh Rate, Screenshot, dan FPS game. Brightness memakai izin
+"Ubah pengaturan sistem". DPI & refresh rate dikembalikan otomatis saat sesi berakhir.
+
+Logo tengah: taruh `app/src/main/res/drawable/garena_logo.png` — otomatis dipakai menggantikan placeholder
+(`ic_logo_placeholder.xml`).

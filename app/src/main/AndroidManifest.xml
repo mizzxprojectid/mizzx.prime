@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Quick setting "Jangan ganggu" di overlay. Izin khusus: pengguna memberi akses lewat Pengaturan, opsional. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Brightness Control di overlay NEXTGEN. Izin khusus: pengguna memberi lewat Pengaturan, opsional. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Smart Boost: menghentikan proses latar (izin normal, tanpa dialog). -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
