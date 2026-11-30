@@ -38,6 +38,7 @@ import id.mizzxproject.prime.service.Svc
 import id.mizzxproject.prime.thermal.ThermalScreen
 import id.mizzxproject.prime.touch.PrimeTouchScreen
 import id.mizzxproject.prime.nextgen.PrimeNextgenScreen
+import id.mizzxproject.prime.nextgen.PrimeHomeScreen
 import id.mizzxproject.prime.ui.*
 import id.mizzxproject.prime.vvip.Feature
 import id.mizzxproject.prime.vvip.License
@@ -160,7 +161,7 @@ fun PrimeRoot(
     Scaffold(
         containerColor = Pal.bg,
         topBar = {
-            Column(Modifier.background(Pal.bg).statusBarsPadding()) {
+            if (tab != Dest.HOME) Column(Modifier.background(Pal.bg).statusBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -179,7 +180,7 @@ fun PrimeRoot(
                 HorizontalDivider(color = Pal.line)
             }
         },
-        bottomBar = { BottomBar(tab) { tab = it } }
+        bottomBar = { if (tab != Dest.HOME) BottomBar(tab) { tab = it } }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             Crossfade(
@@ -188,6 +189,7 @@ fun PrimeRoot(
                 label = "screen"
             ) { dest ->
                 when (dest) {
+                    Dest.HOME -> PrimeHomeScreen { tab = Dest.NEXTGEN }
                     Dest.DASH -> DashboardScreen(live, tele, store, tier, changed)
                     Dest.BOOST -> BoostScreen(live, store, tier, changed, showUpsell) { tab = Dest.GAME }
                     Dest.GAME -> GameScreen(

@@ -64,3 +64,12 @@ overlay/write-settings yang hanya dipakai HUD lama telah dihapus dari project so
 **Status validasi:** source sudah diperbarui dan pemeriksaan referensi statis dilakukan. Build APK
 belum dijalankan di lingkungan ini karena Gradle/Gradle Wrapper tidak tersedia; jalankan build
 melalui workflow GitHub Actions atau lingkungan Android Gradle Plugin yang sesuai sebelum instalasi.
+
+## PRIME NEXTGEN game-mode flow
+
+- The app's first screen is a single **LAUNCH** entry point.
+- Tapping it runs a short MIZZX PRIME logo transition, then opens the PRIME NEXTGEN game center.
+- Select an installed launcher app from the searchable game library and tap **START GAME**.
+- PRIME starts a small floating game-session panel above the game using Android `TYPE_APPLICATION_OVERLAY`.
+- Android requires the user to grant **Display over other apps** permission. PRIME opens the official system permission page and asks the user to return and tap START GAME again.
+- The overlay can be dismissed with its × control. It does not claim to apply undocumented touch-driver or FPS tweaks.
