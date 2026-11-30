@@ -16,6 +16,7 @@ mizzxproject.id · Android Performance Optimizer · *Unlock Your Device Potentia
 | `boost` | 3 | `BoostEngine` (Smart Boost), `CacheManager`, `ProfileManager`, `RestoreManager`, `BoostScreen` |
 | `thermal` | 4, 8 | `ThermalReader`, `SmartThermal` (level + adaptive), `ThermalGuard` (respons + proteksi berlebihan), `ThermalScreen` |
 | `touch` | 5 | `PrimeTouchScreen` (refresh rate, resolusi, density, dukungan display, input, pintasan) |
+| `nextgen` | 12 | `PrimeNextgenScreen` (monitor CPU frequency/RAM, display density, kemampuan multitouch, status FPS terbatas) |
 | `ai` | 6 | `IntelligenceEngine`, `PatternDetector`, `AnomalyDetector`, `LearningEngine`, `LearningEvaluator`, `RecommendationEngine`, `DecisionLogger`, `AiScreen` |
 | `gaming` | 7 | `GameSessionTracker`, `GameAnalysis`, `GameScreen`, `GamePicker`, `HistoryScreen` |
 | `vvip` | 9 | `License` (tidak diubah), `Tier`/`Feature`/`Plans`, `Config`, `VvipScreen`, `UpsellDialog` |
@@ -31,16 +32,35 @@ Nama modul AI di spesifikasi (`intelligence_engine`, `pattern_detector`, …) di
 `KILL_BACKGROUND_PROCESSES` (izin normal untuk Smart Boost). `QUERY_ALL_PACKAGES` tidak dipakai (diganti `<queries>`). Root tidak diperlukan.
 
 
-## MIZZX PRIME NEXUS HUD (V3)
+## MIZZX PRIME NEXTGEN
 
-Buka aplikasi → tab **NEXUS** (halaman utama) → pilih game di Perpustakaan → **Launch**. Tab merah di tepi layar bisa digeser
-(menempel ke kiri/kanan); ketuk untuk membuka panel.
+NEXTGEN menggantikan halaman awal dan HUD NEXUS lama. Bilah navigasi bawah kini menampilkan
+**NEXTGEN · PRIME · BOOST · GAME · MENU**. Modul Dashboard, Smart Boost, AI, Thermal Guard,
+Game/History, Prime Touch, dan VVIP tetap berada di jalur masing-masing.
 
-- **Kiri:** Home (buka MIZZX PRIME), timer sesi, Crosshair (overlay visual statis), Monitoring Info (CPU/RAM),
-  Position Floating, Display/DPI (buka pengaturan Android), gauge CPU GHz, slider kecerahan.
-- **Kanan:** gauge RAM GB, chip mode (Balanced/Gaming), slider volume, Optimize (Smart Boost), Open Game,
-  Refresh Rate (buka pengaturan), Close Game (kembali ke Home + hentikan proses latar), Hide HUD.
+### Fitur yang sudah diimplementasikan pada source ini
+- Monitor RAM live memakai `ActivityManager.MemoryInfo`.
+- Pembacaan frekuensi CPU core yang dapat diakses melalui sysfs (ditampilkan sebagai rata-rata core yang terbaca).
+- Refresh rate dan density layar dibaca dari Android.
+- Pemeriksaan kemampuan multi-touch dari fitur perangkat.
+- Pintasan menuju pengaturan layar dan aksesibilitas/input Android.
 
-**Batasan jujur:** FPS game lain tidak dapat dibaca aplikasi biasa, jadi tidak ditampilkan dan tidak dipalsukan.
-Panel tidak mengubah parameter/sensitivitas di dalam game. Tombol Screenshot dan slot SOON dihapus sampai benar-benar berfungsi.
-Kode belum dikompilasi di sandbox; build lewat GitHub Actions.
+### Batasan yang belum dipindahkan dari APK Blue Magic
+Pemeriksaan string DEX APK referensi menemukan nama kelas `CpuIndicatorView`, `RamIndicatorView`,
+`TouchShapeViewLeft`, `TouchShapeViewRight`, `SmartDPITile`, `FPSMonitor`, serta nama
+`SingleTouchAcceleration` dan `MultiTouchAcceleration`. Temuan string ini bukan bukti perilaku
+lengkap atau izin yang dipakai implementasi aslinya.
+
+NEXTGEN belum mengklaim menyediakan overlay bentuk sentuhan kiri/kanan, akselerasi driver sentuh,
+perubahan Smart DPI otomatis, atau FPS game eksternal. Android biasa membatasi akses tersebut;
+angka FPS game tidak dipalsukan dan DPI sistem tidak diubah diam-diam. Implementasi lanjutan
+memerlukan reverse engineering perilaku yang lebih lengkap, pengujian perangkat, dan jalur izin
+sistem/vendor yang sah.
+
+### Penghapusan NEXUS
+Halaman `NexusHudScreen`, service `NexusOverlayService`, registrasi service manifest, dan permission
+overlay/write-settings yang hanya dipakai HUD lama telah dihapus dari project source ini.
+
+**Status validasi:** source sudah diperbarui dan pemeriksaan referensi statis dilakukan. Build APK
+belum dijalankan di lingkungan ini karena Gradle/Gradle Wrapper tidak tersedia; jalankan build
+melalui workflow GitHub Actions atau lingkungan Android Gradle Plugin yang sesuai sebelum instalasi.

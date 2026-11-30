@@ -37,7 +37,7 @@ import id.mizzxproject.prime.gaming.HistoryScreen
 import id.mizzxproject.prime.service.Svc
 import id.mizzxproject.prime.thermal.ThermalScreen
 import id.mizzxproject.prime.touch.PrimeTouchScreen
-import id.mizzxproject.prime.overlay.NexusHudScreen
+import id.mizzxproject.prime.nextgen.PrimeNextgenScreen
 import id.mizzxproject.prime.ui.*
 import id.mizzxproject.prime.vvip.Feature
 import id.mizzxproject.prime.vvip.License
@@ -198,7 +198,7 @@ fun PrimeRoot(
                     Dest.AI -> AiScreen(live, tier, showUpsell)
                     Dest.THERMAL -> ThermalScreen(live, store, changed)
                     Dest.TOUCH -> PrimeTouchScreen()
-                    Dest.NEXUS_HUD -> NexusHudScreen(store)
+                    Dest.NEXTGEN -> PrimeNextgenScreen()
                     Dest.HISTORY -> HistoryScreen(store, apps, tier, showUpsell)
                     Dest.VVIP -> VvipScreen(tier, okLic, (lic as? License.Result.Fail)?.reason, onLicenseChanged)
                     Dest.SETTINGS -> SettingsScreen(

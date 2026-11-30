@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.mizzxproject.prime.vvip.Tier
 
-/** Indeks layar. Bilah bawah: NEXUS, PRIME, BOOST, GAME, MENU. Sisanya (termasuk AI) lewat MENU. */
+/** Indeks layar. Bilah bawah: NEXTGEN, PRIME, BOOST, GAME, MENU. Sisanya lewat MENU. */
 object Dest {
     const val DASH = 0
     const val BOOST = 1
@@ -31,13 +31,13 @@ object Dest {
     const val VVIP = 8
     const val SETTINGS = 9
     const val GAME_PICKER = 10
-    const val NEXUS_HUD = 11
+    const val NEXTGEN = 11
 
-    /** Layar awal aplikasi: MIZZX PRIME NEXUS. */
-    const val START = NEXUS_HUD
+    /** Layar awal aplikasi: PRIME NEXTGEN. */
+    const val START = NEXTGEN
 
     fun root(d: Int) = when (d) {
-        NEXUS_HUD, DASH, BOOST, GAME -> d
+        NEXTGEN, DASH, BOOST, GAME -> d
         GAME_PICKER -> GAME
         else -> MENU
     }
@@ -45,12 +45,12 @@ object Dest {
     fun back(d: Int) = when (d) {
         GAME_PICKER -> GAME
         THERMAL, TOUCH, HISTORY, VVIP, SETTINGS, AI -> MENU
-        else -> NEXUS_HUD
+        else -> NEXTGEN
     }
 }
 
 private val bottomItems = listOf(
-    "NEXUS" to Dest.NEXUS_HUD,
+    "NEXTGEN" to Dest.NEXTGEN,
     "PRIME" to Dest.DASH,
     "BOOST" to Dest.BOOST,
     "GAME" to Dest.GAME,
