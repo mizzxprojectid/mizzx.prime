@@ -29,3 +29,15 @@ Nama modul AI di spesifikasi (`intelligence_engine`, `pattern_detector`, …) di
 
 `INTERNET`, `PACKAGE_USAGE_STATS`, `FOREGROUND_SERVICE` (+ `_SPECIAL_USE` wajib di Android 14), `POST_NOTIFICATIONS`,
 `KILL_BACKGROUND_PROCESSES` (izin normal untuk Smart Boost). `QUERY_ALL_PACKAGES` tidak dipakai (diganti `<queries>`). Root tidak diperlukan.
+
+
+## MIZZX PRIME NEXUS HUD
+
+Menu → **MIZZX PRIME NEXUS HUD** → izinkan *Display over other apps* → aktifkan HUD.
+Tombol merah **N** dapat digeser dan diketuk saat game berjalan. Panel menyediakan
+monitor RAM, pembacaan frekuensi CPU jika sysfs perangkat mengizinkan, dan crosshair
+overlay opsional. Hentikan HUD dari layar NEXUS atau action notifikasi.
+
+**Batasan Android:** FPS game lain tidak dapat dibaca secara andal oleh aplikasi biasa
+tanpa akses khusus/perangkat atau API game; karena itu HUD menampilkan `--` dan tidak
+mengarang angka. Crosshair adalah overlay visual sederhana, bukan alat bidik otomatis.

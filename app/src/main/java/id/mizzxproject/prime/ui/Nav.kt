@@ -31,6 +31,7 @@ object Dest {
     const val VVIP = 8
     const val SETTINGS = 9
     const val GAME_PICKER = 10
+    const val NEXUS_HUD = 11
 
     fun root(d: Int) = when (d) {
         DASH, BOOST, GAME, AI -> d
@@ -40,7 +41,7 @@ object Dest {
 
     fun back(d: Int) = when (d) {
         GAME_PICKER -> GAME
-        THERMAL, TOUCH, HISTORY, VVIP, SETTINGS -> MENU
+        THERMAL, TOUCH, HISTORY, VVIP, SETTINGS, NEXUS_HUD -> MENU
         else -> DASH
     }
 }
@@ -86,6 +87,7 @@ fun BottomBar(current: Int, onSelect: (Int) -> Unit) {
 fun MenuTab(tier: Tier, onGo: (Int) -> Unit) {
     val rows = listOf(
         Triple("Smart Thermal & Thermal Guard", "Suhu CPU/GPU, level, dan respons perlindungan", Dest.THERMAL),
+        Triple("MIZZX PRIME NEXUS HUD", "In-game floating panel, CPU/RAM, crosshair", Dest.NEXUS_HUD),
         Triple("Prime Touch", "Refresh rate, resolusi, dukungan layar, input", Dest.TOUCH),
         Triple("Riwayat & Analisis Game", "Durasi main, sebelum/sesudah, statistik", Dest.HISTORY),
         Triple("Prime VVIP", "Paket kamu: ${tier.label}", Dest.VVIP),
