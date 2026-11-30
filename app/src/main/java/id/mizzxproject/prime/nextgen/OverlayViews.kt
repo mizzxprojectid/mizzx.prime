@@ -25,7 +25,7 @@ object Neon {
     val RED = Color.rgb(255, 30, 45)
     val RED_SOFT = Color.rgb(255, 110, 120)
     val RED_DIM = Color.rgb(120, 14, 24)
-    val PANEL = Color.argb(205, 16, 4, 7)
+    val PANEL = Color.argb(135, 14, 3, 6)
     val TEXT = Color.rgb(244, 244, 244)
     val MUTED = Color.rgb(158, 134, 138)
     val WARN = Color.rgb(255, 176, 32)
@@ -92,7 +92,7 @@ class HexButton(
         fill.color = when {
             isPressed -> Color.argb(150, 255, 30, 45)
             active -> Color.argb(95, 255, 30, 45)
-            else -> Color.argb(190, 20, 5, 8)
+            else -> Color.argb(150, 20, 5, 8)
         }
         c.drawPath(path, fill)
         if (active || isPressed) {                                   // pendar neon
@@ -270,13 +270,13 @@ class DashBackground(ctx: Context) : View(ctx) {
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         val gw = w * 0.30f
-        left = LinearGradient(0f, 0f, gw, 0f, Color.argb(130, 255, 30, 45), Color.TRANSPARENT, Shader.TileMode.CLAMP)
-        right = LinearGradient(w.toFloat(), 0f, w - gw, 0f, Color.argb(130, 255, 30, 45), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        left = LinearGradient(0f, 0f, gw, 0f, Color.argb(85, 255, 30, 45), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        right = LinearGradient(w.toFloat(), 0f, w - gw, 0f, Color.argb(85, 255, 30, 45), Color.TRANSPARENT, Shader.TileMode.CLAMP)
     }
 
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        c.drawColor(Color.argb(244, 5, 5, 5))
+        c.drawColor(Color.argb(95, 5, 5, 5))
         p.shader = left; c.drawRect(0f, 0f, w * 0.30f, h, p)
         p.shader = right; c.drawRect(w * 0.70f, 0f, w, h, p)
         p.shader = null

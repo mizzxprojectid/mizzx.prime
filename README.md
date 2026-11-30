@@ -125,5 +125,5 @@ kembali ke game (dashboard mengecil jadi tombol "P" yang bisa digeser; ketuk unt
 Ketergantungan: **Shizuku** untuk Smart DPI, Refresh Rate, Screenshot, dan FPS game. Brightness memakai izin
 "Ubah pengaturan sistem". DPI & refresh rate dikembalikan otomatis saat sesi berakhir.
 
-Logo tengah: taruh `app/src/main/res/drawable/garena_logo.png` — otomatis dipakai menggantikan placeholder
-(`ic_logo_placeholder.xml`).
+Logo tengah: otomatis memakai ikon aplikasi game yang sedang dimainkan (fallback: ikon PRIME).
+Dashboard tampil kompak di tengah layar dan semi-transparan; sentuhan di luar jendelanya tetap sampai ke game.

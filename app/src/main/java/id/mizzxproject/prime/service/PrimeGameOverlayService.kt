@@ -266,13 +266,18 @@ class PrimeGameOverlayService : Service() {
     // ================================================================== DASHBOARD
     private fun showDash() {
         removeDash()
-        val root = buildDash()
+        // Dashboard kompak di tengah layar (landscape ±84% x 80%); sentuhan di luar jendela tetap sampai ke game.
+        val (sw, sh) = screen()
+        val land = sw >= sh
+        val ww = if (land) (sw * 0.84f).toInt() else sw
+        val wh = if (land) (sh * 0.80f).toInt() else (sh * 0.85f).toInt()
+        val root = buildDash(ww, wh, land)
         val lp = overlayParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            ww, wh,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-        )
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        ).apply { gravity = Gravity.CENTER }
         try {
             root.alpha = 0f
             wm.addView(root, lp)
@@ -308,10 +313,8 @@ class PrimeGameOverlayService : Service() {
         v.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
     }
 
-    private fun buildDash(): FrameLayout {
-        val (sw, sh) = screen()
-        val land = sw >= sh
-        val d = if (land) (sh / 9.4f).toInt().coerceIn(dp(32), dp(46)) else (sw / 7.2f).toInt().coerceIn(dp(38), dp(54))
+    private fun buildDash(sw: Int, sh: Int, land: Boolean): FrameLayout {
+        val d = if (land) (sh / 9.2f).toInt().coerceIn(dp(30), dp(42)) else (sw / 7.2f).toInt().coerceIn(dp(38), dp(54))
         val hd = (d * 0.8f).toInt()
 
         val root = FrameLayout(this)
@@ -370,19 +373,27 @@ class PrimeGameOverlayService : Service() {
         val bF6 = hex(Ic.TEXT, "FEATURE 6", d, "6") { toggleDnd() }.also { hbF6 = it }
         val bF7 = hex(Ic.TEXT, "FEATURE 7", d, "7") { toast("Feature 7 belum diisi.") }
         val bF8 = hex(Ic.TEXT, "FEATURE 8", d, "8") { toast("Feature 8 belum diisi.") }
-        right.addView(row(bOpt, bUp)); right.addView(row(bBr, bHz)); right.addView(row(bShot, bF6)); right.addView(row(bF7, bF8))
+        val rightItems = listOf<View>(bOpt, bUp, bBr, bHz, bShot, bF6, bF7, bF8)
+        val rcols = if (land) 3 else 2
+        rightItems.chunked(rcols).forEach { chunk ->
+            val cells = chunk.toMutableList()
+            while (cells.size < rcols) cells.add(View(this))      // sel kosong agar kolom tetap sejajar
+            right.addView(row(*cells.toTypedArray()))
+        }
 
         // ---------- 3. CENTER DISPLAY
-        val gs = if (land) (sh * 0.40f).toInt().coerceIn(dp(110), dp(190)) else (sw * 0.62f).toInt()
+        val gs = if (land) (sh * 0.36f).toInt().coerceIn(dp(96), dp(170)) else (sw * 0.58f).toInt()
         val g = GaugeView(this).also { gauge = it }
-        val logoId = resources.getIdentifier("garena_logo", "drawable", packageName).takeIf { it != 0 }
-            ?: R.drawable.ic_logo_placeholder
-        val logo = ImageView(this).apply { setImageResource(logoId); scaleType = ImageView.ScaleType.FIT_CENTER }
+        // Logo tengah = ikon aplikasi game yang sedang dimainkan (mis. Free Fire). Fallback: ikon PRIME.
+        val logo = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            val icon = try { if (gamePkg.isNotEmpty()) packageManager.getApplicationIcon(gamePkg) else null } catch (_: Exception) { null }
+            if (icon != null) setImageDrawable(icon) else setImageResource(R.mipmap.ic_launcher)
+        }
         val gaugeBox = FrameLayout(this).apply {
             addView(g, FrameLayout.LayoutParams(-1, -1))
-            val ls = (gs * 0.42f).toInt()
+            val ls = (gs * 0.46f).toInt()
             addView(logo, FrameLayout.LayoutParams(ls, ls, Gravity.CENTER))
-            addView(neonText("GARENA", 8f, Neon.MUTED, 0.3f).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM).apply { bottomMargin = (gs * 0.14f).toInt() })
         }
         fun stat(caption: String): Pair<View, TextView> {
             val v = neonText("–", 15f, Neon.TEXT).apply { gravity = Gravity.CENTER }
@@ -416,12 +427,11 @@ class PrimeGameOverlayService : Service() {
 
         // ---------- susun body
         if (land) {
-            val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            body.addView(scrollPanel(left), LinearLayout.LayoutParams(0, -1, 3f).apply { rightMargin = dp(8) })
-            body.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; isFillViewport = true; addView(center, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)) },
-                LinearLayout.LayoutParams(0, -1, 4.4f))
-            body.addView(scrollPanel(right), LinearLayout.LayoutParams(0, -1, 3f).apply { leftMargin = dp(8) })
-            content.addView(body, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(6) })
+            val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            body.addView(left, LinearLayout.LayoutParams(0, -2, 2.4f).apply { rightMargin = dp(8) })
+            body.addView(center, LinearLayout.LayoutParams(0, -2, 3.6f))
+            body.addView(right, LinearLayout.LayoutParams(0, -2, 3.4f).apply { leftMargin = dp(8) })
+            content.addView(body, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(4) })
         } else {
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             col.addView(center, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
@@ -435,11 +445,6 @@ class PrimeGameOverlayService : Service() {
         return root
     }
 
-    /** Panel samping di landscape dibungkus ScrollView agar tetap terjangkau di layar yang pendek. */
-    private fun scrollPanel(panel: CutPanel): View = ScrollView(this).apply {
-        isVerticalScrollBarEnabled = false; isFillViewport = true
-        addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
-    }
 
     // ================================================================== TIMER
     private val tick = object : Runnable {
