@@ -1,7 +1,6 @@
 package id.mizzxproject.prime.overlay
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.pm.ActivityInfo
 import android.content.ContextWrapper
 import androidx.compose.animation.*
@@ -172,8 +171,10 @@ fun NexusHudScreen(store: PrimeStore) {
 
     fun closeGame() {
         val g = selected ?: run { status = "Belum ada game dipilih"; return }
-        try { (ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).killBackgroundProcesses(g.pkg) } catch (_: Exception) { }
-        status = "${g.label}: proses latar dihentikan"
+        try {
+            ctx.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            status = "Kembali ke Home. Proses game dikelola Android."
+        } catch (_: Exception) { status = "Tidak dapat kembali ke Home" }
     }
 
     fun openDisplay() {
@@ -183,14 +184,14 @@ fun NexusHudScreen(store: PrimeStore) {
 
     val actions = listOf(
         QuickAction("🚀", if (busy) "Optimizing..." else "Optimize", false) { optimize() },
-        QuickAction("⟳", "$hz Hz", false) { openDisplay() },
+        QuickAction("⟳", "Refresh Rate • $hz Hz", false) { openDisplay() },
         QuickAction("■", "Close Game", false) { closeGame() },
         QuickAction("✕", "Hide HUD", true) { if (running) stopHud() else status = "HUD belum berjalan" },
         QuickAction("⌖", "Crosshair", true) { hudAction(NexusOverlayService.ACTION_CROSSHAIR) },
         QuickAction("✛", "Crosshair Style", true) { hudAction(NexusOverlayService.ACTION_CROSS_STYLE) },
         QuickAction("▤", "Monitoring Info", true) { hudAction(NexusOverlayService.ACTION_MONITOR) },
         QuickAction("⇄", "Position Floating", true) { hudAction(NexusOverlayService.ACTION_SWAP) },
-        QuickAction("⚙", "Display / DPI", false) { openDisplay() },
+        QuickAction("⚙", "Display Settings / DPI", false) { openDisplay() },
         QuickAction("♪", "Mute / Unmute", true) { hudAction(NexusOverlayService.ACTION_MUTE) }
     )
 

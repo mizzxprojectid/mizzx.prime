@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -180,7 +182,11 @@ fun PrimeRoot(
         bottomBar = { BottomBar(tab) { tab = it } }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            Crossfade(targetState = tab, label = "screen") { dest ->
+            Crossfade(
+                targetState = tab,
+                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                label = "screen"
+            ) { dest ->
                 when (dest) {
                     Dest.DASH -> DashboardScreen(live, tele, store, tier, changed)
                     Dest.BOOST -> BoostScreen(live, store, tier, changed, showUpsell) { tab = Dest.GAME }

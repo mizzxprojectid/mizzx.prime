@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "id.mizzxproject.prime"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "id.mizzxproject.prime"
-        minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        minSdk = 28
+        targetSdk = 35
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildTypes {

@@ -1,6 +1,5 @@
 package id.mizzxproject.prime.overlay
 
-import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -58,6 +57,7 @@ class NexusOverlayService : Service() {
     private var tab: TextView? = null
     private var tabLp: WindowManager.LayoutParams? = null
     private var panel: View? = null
+    private var closingPanel: View? = null
     private var crosshair: View? = null
     private var hud: TextView? = null
     private var cpuText: TextView? = null
@@ -103,8 +103,8 @@ class NexusOverlayService : Service() {
     override fun onDestroy() {
         running = false
         ui.removeCallbacksAndMessages(null)
-        remove(tab); remove(panel); remove(crosshair); remove(hud)
-        tab = null; panel = null; crosshair = null; hud = null
+        remove(tab); remove(panel); remove(closingPanel); remove(crosshair); remove(hud)
+        tab = null; panel = null; closingPanel = null; crosshair = null; hud = null
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
         else @Suppress("DEPRECATION") stopForeground(true)
         super.onDestroy()
@@ -195,6 +195,7 @@ class NexusOverlayService : Service() {
     // ---------- panel ----------
     private fun openPanel() {
         if (panel != null) return
+        closingPanel?.let { it.animate().cancel(); remove(it); closingPanel = null }
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.argb(150, 0, 0, 0))
             setOnClickListener { closePanel() }
@@ -203,19 +204,48 @@ class NexusOverlayService : Service() {
         root.addView(wrapPanel(buildLeft(), Gravity.END), FrameLayout.LayoutParams(pw, -1, Gravity.START))
         root.addView(wrapPanel(buildRight(), Gravity.START), FrameLayout.LayoutParams(pw, -1, Gravity.END))
         panel = root
-        try { wm.addView(root, lp(-1, -1, Gravity.TOP or Gravity.START)) } catch (_: Exception) { panel = null; return }
+        root.alpha = 0f
+        try {
+            wm.addView(root, lp(-1, -1, Gravity.TOP or Gravity.START))
+            root.animate().alpha(1f).setDuration(180L).start()
+        } catch (_: Exception) { panel = null; return }
         refreshReadouts()
         ui.removeCallbacks(tick); ui.post(tick)
     }
 
     private fun closePanel() {
-        remove(panel); panel = null; cpuText = null; ramText = null
-        crossTile = null; infoTile = null
+        val closing = panel ?: return
+        panel = null
+        closingPanel = closing
+        closing.isClickable = false
+        closing.animate().alpha(0f).setDuration(140L).withEndAction {
+            remove(closing)
+            if (closingPanel === closing) closingPanel = null
+            cpuText = null; ramText = null
+            crossTile = null; infoTile = null
+        }.start()
     }
 
     private fun wrapPanel(content: View, edge: Int): View {
-        val frame = FrameLayout(this).apply { setBackgroundColor(Color.argb(238, 12, 12, 14)); isClickable = true }
-        frame.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(content) }, FrameLayout.LayoutParams(-1, -1))
+        val radius = dp(14).toFloat()
+        val radii = if (edge == Gravity.END) {
+            floatArrayOf(0f, 0f, radius, radius, radius, radius, 0f, 0f)
+        } else {
+            floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
+        }
+        val frame = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.argb(242, 12, 12, 14))
+                cornerRadii = radii
+                setStroke(dp(1), Color.argb(45, 255, 255, 255))
+            }
+            isClickable = true
+        }
+        frame.addView(ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(content)
+        }, FrameLayout.LayoutParams(-1, -1))
         frame.addView(View(this).apply { setBackgroundColor(RED) }, FrameLayout.LayoutParams(dp(3), -1, edge))
         return frame
     }
@@ -271,7 +301,7 @@ class NexusOverlayService : Service() {
         val items = listOf<Triple<String, String, () -> Unit>>(
             Triple("🚀", "Optimize", { optimize() }),
             Triple("▶", "Open Game", { openGame() }),
-            Triple("⟳", "${DeviceReader.refreshRate(this)} Hz", { openSettings(Settings.ACTION_DISPLAY_SETTINGS) }),
+            Triple("⟳", "Refresh Rate", { openSettings(Settings.ACTION_DISPLAY_SETTINGS); toast("Pilih refresh rate di pengaturan layar") }),
             Triple("■", "Close Game", { closeGame() }),
             Triple("♪", "Mute / Unmute", { toggleMute() }),
             Triple("✕", "Hide HUD", { stopSelf() })
@@ -396,13 +426,12 @@ class NexusOverlayService : Service() {
 
     /** Best-effort: kembali ke Home lalu hentikan proses latar game. */
     private fun closeGame() {
-        val p = gamePkg ?: return toast("Game belum dipilih")
+        if (gamePkg == null) return toast("Game belum dipilih")
         closePanel()
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        ui.postDelayed({
-            try { (getSystemService(ACTIVITY_SERVICE) as ActivityManager).killBackgroundProcesses(p) } catch (_: Exception) { }
-            toast("Game ditutup")
-        }, 700)
+        // Android modern membatasi penghentian paksa proses aplikasi lain. Kembali ke Home
+        // adalah tindakan yang dapat dijamin; sistem tetap mengelola proses game di latar.
+        ui.postDelayed({ toast("Kembali ke Home. Proses game dikelola Android.") }, 450)
     }
 
     private fun openOwnApp() {
