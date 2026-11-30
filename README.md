@@ -33,7 +33,7 @@ Nama modul AI di spesifikasi (`intelligence_engine`, `pattern_detector`, …) di
 
 ## MIZZX PRIME NEXUS HUD (V3)
 
-Menu → **MIZZX PRIME NEXUS HUD** → pilih game → **Start Game**. Tab merah di tepi layar bisa digeser
+Buka aplikasi → tab **NEXUS** (halaman utama) → pilih game di Perpustakaan → **Launch**. Tab merah di tepi layar bisa digeser
 (menempel ke kiri/kanan); ketuk untuk membuka panel.
 
 - **Kiri:** Home (buka MIZZX PRIME), timer sesi, Crosshair (overlay visual statis), Monitoring Info (CPU/RAM),
@@ -42,5 +42,5 @@ Menu → **MIZZX PRIME NEXUS HUD** → pilih game → **Start Game**. Tab merah 
   Refresh Rate (buka pengaturan), Close Game (kembali ke Home + hentikan proses latar), Hide HUD.
 
 **Batasan jujur:** FPS game lain tidak dapat dibaca aplikasi biasa, jadi tidak ditampilkan dan tidak dipalsukan.
-Panel tidak mengubah parameter/sensitivitas di dalam game. Screenshot ditandai SOON.
+Panel tidak mengubah parameter/sensitivitas di dalam game. Tombol Screenshot dan slot SOON dihapus sampai benar-benar berfungsi.
 Kode belum dikompilasi di sandbox; build lewat GitHub Actions.

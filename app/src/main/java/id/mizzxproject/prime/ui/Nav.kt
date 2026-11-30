@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.mizzxproject.prime.vvip.Tier
 
-/** Indeks layar. Bilah bawah: PRIME, BOOST, GAME, AI, MENU. Sisanya lewat MENU. */
+/** Indeks layar. Bilah bawah: NEXUS, PRIME, BOOST, GAME, MENU. Sisanya (termasuk AI) lewat MENU. */
 object Dest {
     const val DASH = 0
     const val BOOST = 1
@@ -33,24 +33,27 @@ object Dest {
     const val GAME_PICKER = 10
     const val NEXUS_HUD = 11
 
+    /** Layar awal aplikasi: MIZZX PRIME NEXUS. */
+    const val START = NEXUS_HUD
+
     fun root(d: Int) = when (d) {
-        DASH, BOOST, GAME, AI -> d
+        NEXUS_HUD, DASH, BOOST, GAME -> d
         GAME_PICKER -> GAME
         else -> MENU
     }
 
     fun back(d: Int) = when (d) {
         GAME_PICKER -> GAME
-        THERMAL, TOUCH, HISTORY, VVIP, SETTINGS, NEXUS_HUD -> MENU
-        else -> DASH
+        THERMAL, TOUCH, HISTORY, VVIP, SETTINGS, AI -> MENU
+        else -> NEXUS_HUD
     }
 }
 
 private val bottomItems = listOf(
+    "NEXUS" to Dest.NEXUS_HUD,
     "PRIME" to Dest.DASH,
     "BOOST" to Dest.BOOST,
     "GAME" to Dest.GAME,
-    "AI" to Dest.AI,
     "MENU" to Dest.MENU
 )
 
@@ -87,7 +90,7 @@ fun BottomBar(current: Int, onSelect: (Int) -> Unit) {
 fun MenuTab(tier: Tier, onGo: (Int) -> Unit) {
     val rows = listOf(
         Triple("Smart Thermal & Thermal Guard", "Suhu CPU/GPU, level, dan respons perlindungan", Dest.THERMAL),
-        Triple("MIZZX PRIME NEXUS HUD", "In-game floating panel, CPU/RAM, crosshair", Dest.NEXUS_HUD),
+        Triple("Prime AI", "Rekomendasi, pola pemakaian, dan deteksi anomali", Dest.AI),
         Triple("Prime Touch", "Refresh rate, resolusi, dukungan layar, input", Dest.TOUCH),
         Triple("Riwayat & Analisis Game", "Durasi main, sebelum/sesudah, statistik", Dest.HISTORY),
         Triple("Prime VVIP", "Paket kamu: ${tier.label}", Dest.VVIP),

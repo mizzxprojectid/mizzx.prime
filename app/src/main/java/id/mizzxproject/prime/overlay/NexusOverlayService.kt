@@ -79,6 +79,8 @@ class NexusOverlayService : Service() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = getSharedPreferences("nexus_overlay", MODE_PRIVATE)
         startedAt = System.currentTimeMillis()
+        Companion.startedAt = startedAt
+        running = true
         createChannel()
         startForeground(NOTIFICATION_ID, notification())
         showTab()
@@ -89,11 +91,17 @@ class NexusOverlayService : Service() {
         when (intent?.action) {
             ACTION_STOP -> stopSelf()
             ACTION_TOGGLE -> togglePanel()
+            ACTION_CROSSHAIR -> toggleCrosshair()
+            ACTION_CROSS_STYLE -> cycleCrosshairStyle()
+            ACTION_MONITOR -> toggleHud()
+            ACTION_SWAP -> swapSide()
+            ACTION_MUTE -> toggleMute()
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        running = false
         ui.removeCallbacksAndMessages(null)
         remove(tab); remove(panel); remove(crosshair); remove(hud)
         tab = null; panel = null; crosshair = null; hud = null
@@ -228,6 +236,7 @@ class NexusOverlayService : Service() {
         mark(ct, crosshair != null); mark(it2, hud != null)
         tiles.addView(ct, tileLp())
         tiles.addView(it2, tileLp())
+        tiles.addView(tile("✛", "Crosshair Style") { cycleCrosshairStyle() }, tileLp())
         tiles.addView(tile("⇄", "Position Floating") { swapSide() }, tileLp())
         tiles.addView(tile("⚙", "Display / DPI") { openSettings(Settings.ACTION_DISPLAY_SETTINGS) }, tileLp())
         body.addView(tiles, LinearLayout.LayoutParams(0, -2, 1f))
@@ -264,16 +273,14 @@ class NexusOverlayService : Service() {
             Triple("▶", "Open Game", { openGame() }),
             Triple("⟳", "${DeviceReader.refreshRate(this)} Hz", { openSettings(Settings.ACTION_DISPLAY_SETTINGS) }),
             Triple("■", "Close Game", { closeGame() }),
-            Triple("✂", "Screenshot  SOON", { }),
-            Triple("✕", "Hide HUD", { stopSelf() }),
-            Triple("＋", "SOON", { }),
-            Triple("＋", "SOON", { })
+            Triple("♪", "Mute / Unmute", { toggleMute() }),
+            Triple("✕", "Hide HUD", { stopSelf() })
         )
-        for (r in 0 until 4) {
+        for (r in 0 until 3) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (c in 0 until 2) {
                 val (sym, label, act) = items[r * 2 + c]
-                row.addView(tile(sym, label, !label.endsWith("SOON"), act), tileLp(true))
+                row.addView(tile(sym, label, true, act), tileLp(true))
             }
             grid.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
@@ -347,9 +354,25 @@ class NexusOverlayService : Service() {
     /** Crosshair hanya gambar visual statis di tengah layar. */
     private fun toggleCrosshair() {
         if (crosshair != null) { remove(crosshair); crosshair = null; mark(crossTile, false); return }
-        val c = TextView(this).apply { text = "+"; textSize = 26f; setTextColor(RED); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD }
+        val c = TextView(this).apply { text = CROSS_STYLES[prefs.getInt("xstyle", 0) % CROSS_STYLES.size]; textSize = 26f; setTextColor(RED); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD }
         try { wm.addView(c, lp(dp(40), dp(40), Gravity.CENTER, false)); crosshair = c } catch (_: Exception) { return }
         mark(crossTile, true)
+    }
+
+    /** Ganti bentuk crosshair; langsung terlihat bila crosshair sedang tampil. */
+    private fun cycleCrosshairStyle() {
+        val next = (prefs.getInt("xstyle", 0) + 1) % CROSS_STYLES.size
+        prefs.edit().putInt("xstyle", next).apply()
+        (crosshair as? TextView)?.text = CROSS_STYLES[next]
+        if (crosshair == null) toast("Bentuk crosshair: ${CROSS_STYLES[next]} (nyalakan Crosshair Assistant)")
+    }
+
+    private fun toggleMute() {
+        try {
+            val am = getSystemService(AUDIO_SERVICE) as AudioManager
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+            toast(if (am.isStreamMute(AudioManager.STREAM_MUSIC)) "Suara dimatikan" else "Suara dinyalakan")
+        } catch (_: Exception) { toast("Mute tidak tersedia") }
     }
 
     private fun swapSide() {
@@ -438,6 +461,15 @@ class NexusOverlayService : Service() {
         const val ACTION_STOP = "id.mizzxproject.prime.overlay.STOP"
         const val ACTION_TOGGLE = "id.mizzxproject.prime.overlay.TOGGLE"
         const val EXTRA_PKG = "id.mizzxproject.prime.overlay.PKG"
+        const val ACTION_CROSSHAIR = "id.mizzxproject.prime.overlay.CROSSHAIR"
+        const val ACTION_CROSS_STYLE = "id.mizzxproject.prime.overlay.CROSS_STYLE"
+        const val ACTION_MONITOR = "id.mizzxproject.prime.overlay.MONITOR"
+        const val ACTION_SWAP = "id.mizzxproject.prime.overlay.SWAP"
+        const val ACTION_MUTE = "id.mizzxproject.prime.overlay.MUTE"
+        private val CROSS_STYLES = listOf("+", "✛", "⊕", "◎", "•")
+        /** Status HUD untuk halaman utama (satu proses, jadi cukup variabel statis). */
+        @Volatile var running = false
+        @Volatile var startedAt = 0L
         private const val CHANNEL_ID = "nexus_mode"
         private const val NOTIFICATION_ID = 8301
         private const val TAB_W = 22

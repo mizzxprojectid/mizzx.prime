@@ -111,7 +111,7 @@ fun PrimeRoot(
     val tier = okLic?.tier ?: Tier.BASIC
     val ctx = LocalContext.current
     var upsell by remember { mutableStateOf<Feature?>(null) }
-    var tab by remember { mutableIntStateOf(Dest.DASH) }
+    var tab by remember { mutableIntStateOf(Dest.START) }
     var apps by remember { mutableStateOf(emptyList<AppItem>()) }
     var favs by remember { mutableStateOf(store.games) }
     var autos by remember { mutableStateOf(store.autoGames) }
@@ -137,7 +137,7 @@ fun PrimeRoot(
         return
     }
 
-    BackHandler(enabled = tab != Dest.DASH) { tab = Dest.back(tab) }
+    BackHandler(enabled = tab != Dest.START) { tab = Dest.back(tab) }
 
     val onToggleGame: (String) -> Unit = { pkg ->
         if (pkg !in favs && !tier.has(Feature.UNLIMITED_GAMES) && favs.size >= Plans.BASIC_MAX_GAMES) {
@@ -192,7 +192,7 @@ fun PrimeRoot(
                     Dest.AI -> AiScreen(live, tier, showUpsell)
                     Dest.THERMAL -> ThermalScreen(live, store, changed)
                     Dest.TOUCH -> PrimeTouchScreen()
-                    Dest.NEXUS_HUD -> NexusHudScreen()
+                    Dest.NEXUS_HUD -> NexusHudScreen(store)
                     Dest.HISTORY -> HistoryScreen(store, apps, tier, showUpsell)
                     Dest.VVIP -> VvipScreen(tier, okLic, (lic as? License.Result.Fail)?.reason, onLicenseChanged)
                     Dest.SETTINGS -> SettingsScreen(
