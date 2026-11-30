@@ -39,6 +39,22 @@ class PrimeStore(ctx: Context) {
 
     var autoMode: Boolean get() = bool("autoMode"); set(v) = setBool("autoMode", v)
 
+    // ---- NEXTGEN: Game Space & Gaming Overlay
+    /** Favorit khusus Game Space (tidak dibatasi paket, terpisah dari daftar game yang dipantau). */
+    val favorites: Set<String> get() = getSet("ngFavs")
+    fun toggleFavorite(pkg: String) = toggle("ngFavs", pkg)
+
+    /** Game yang terakhir diluncurkan lewat PRIME (paling baru di depan, maks 8). */
+    var recentGames: List<String>
+        get() = (p.getString("ngRecent", "") ?: "").split("|").filter { it.isNotBlank() }
+        set(v) { p.edit().putString("ngRecent", v.take(8).joinToString("|")).apply() }
+
+    fun markLaunched(pkg: String) { recentGames = listOf(pkg) + recentGames.filter { it != pkg } }
+
+    /** Posisi tombol mengambang (px, sudut kiri-atas). -1 = belum pernah dipindah. */
+    var overlayX: Int get() = int("ovX", -1); set(v) = setInt("ovX", v)
+    var overlayY: Int get() = int("ovY", -1); set(v) = setInt("ovY", v)
+
     /** "REC" = ikuti rekomendasi PRIME AI, atau nama PrimeProfile. */
     fun gameProfile(pkg: String): String = p.getString("gp_${pkg}_profile", "REC") ?: "REC"
     fun setGameProfile(pkg: String, v: String) { p.edit().putString("gp_${pkg}_profile", v).apply() }

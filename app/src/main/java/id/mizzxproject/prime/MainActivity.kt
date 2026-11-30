@@ -4,7 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -15,6 +18,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,7 +42,7 @@ import id.mizzxproject.prime.service.Svc
 import id.mizzxproject.prime.thermal.ThermalScreen
 import id.mizzxproject.prime.touch.PrimeTouchScreen
 import id.mizzxproject.prime.nextgen.PrimeNextgenScreen
-import id.mizzxproject.prime.nextgen.PrimeHomeScreen
+import id.mizzxproject.prime.nextgen.CinematicIntro
 import id.mizzxproject.prime.ui.*
 import id.mizzxproject.prime.vvip.Feature
 import id.mizzxproject.prime.vvip.License
@@ -60,6 +64,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             var themeRev by remember { mutableIntStateOf(0) }
             AppTheme {
+                var showIntro by rememberSaveable { mutableStateOf(trace == null) }
+                Box(Modifier.fillMaxSize()) {
                 Surface(Modifier.fillMaxSize(), color = Pal.bg) {
                     var lic by remember { mutableStateOf(License.current(this@MainActivity)) }
                     fun refresh() {
@@ -81,6 +87,12 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
+                }
+                // Intro sinematik di atas app; PrimeRoot sudah dimuat di bawahnya (library siap saat intro selesai).
+                AnimatedVisibility(
+                    visible = showIntro,
+                    exit = fadeOut(tween(650, easing = FastOutSlowInEasing)) + scaleOut(tween(650), targetScale = 1.06f)
+                ) { CinematicIntro { showIntro = false } }
                 }
             }
         }
@@ -161,7 +173,7 @@ fun PrimeRoot(
     Scaffold(
         containerColor = Pal.bg,
         topBar = {
-            if (tab != Dest.HOME) Column(Modifier.background(Pal.bg).statusBarsPadding()) {
+            Column(Modifier.background(Pal.bg).statusBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -180,7 +192,7 @@ fun PrimeRoot(
                 HorizontalDivider(color = Pal.line)
             }
         },
-        bottomBar = { if (tab != Dest.HOME) BottomBar(tab) { tab = it } }
+        bottomBar = { BottomBar(tab) { tab = it } }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             Crossfade(
@@ -189,7 +201,6 @@ fun PrimeRoot(
                 label = "screen"
             ) { dest ->
                 when (dest) {
-                    Dest.HOME -> PrimeHomeScreen { tab = Dest.NEXTGEN }
                     Dest.DASH -> DashboardScreen(live, tele, store, tier, changed)
                     Dest.BOOST -> BoostScreen(live, store, tier, changed, showUpsell) { tab = Dest.GAME }
                     Dest.GAME -> GameScreen(
@@ -200,7 +211,7 @@ fun PrimeRoot(
                     Dest.AI -> AiScreen(live, tier, showUpsell)
                     Dest.THERMAL -> ThermalScreen(live, store, changed)
                     Dest.TOUCH -> PrimeTouchScreen()
-                    Dest.NEXTGEN -> PrimeNextgenScreen(apps)
+                    Dest.NEXTGEN -> PrimeNextgenScreen(store)
                     Dest.HISTORY -> HistoryScreen(store, apps, tier, showUpsell)
                     Dest.VVIP -> VvipScreen(tier, okLic, (lic as? License.Result.Fail)?.reason, onLicenseChanged)
                     Dest.SETTINGS -> SettingsScreen(

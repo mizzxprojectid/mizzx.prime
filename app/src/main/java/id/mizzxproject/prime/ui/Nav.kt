@@ -34,8 +34,8 @@ object Dest {
     const val NEXTGEN = 11
     const val HOME = 12
 
-    /** Layar awal aplikasi: satu tombol LAUNCH. */
-    const val START = HOME
+    /** Layar awal setelah intro sinematik: Game Space. (HOME lama dipertahankan agar indeks stabil.) */
+    const val START = NEXTGEN
 
     fun root(d: Int) = when (d) {
         NEXTGEN, DASH, BOOST, GAME -> d
@@ -46,8 +46,7 @@ object Dest {
     fun back(d: Int) = when (d) {
         GAME_PICKER -> GAME
         THERMAL, TOUCH, HISTORY, VVIP, SETTINGS, AI -> MENU
-        NEXTGEN -> HOME
-        else -> HOME
+        else -> NEXTGEN
     }
 }
 
