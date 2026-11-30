@@ -27,6 +27,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.HorizontalDivider
+import id.mizzxproject.prime.core.AppItem
+import id.mizzxproject.prime.core.GameDb
+import id.mizzxproject.prime.service.PrimeGameOverlayService
+import id.mizzxproject.prime.ui.*
+import android.provider.Settings.canDrawOverlays
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
