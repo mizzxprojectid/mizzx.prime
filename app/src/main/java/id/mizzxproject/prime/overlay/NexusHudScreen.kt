@@ -14,6 +14,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import android.graphics.drawable.ColorDrawable
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -365,14 +374,42 @@ private fun NexusLauncher(
     var listShown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(2200); ready = true; delay(120); listShown = true }
 
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF050909))) {
-            Crossfade(targetState = ready, animationSpec = tween(500), label = "launcher") { isReady ->
-                if (!isReady) SplashPhase() else LauncherPhase(games, selectedPkg, listShown, status, onSelect, onStart, onOptimize, onDisplay, onReload, onClose)
+    // Dialog dibuat ulang tiap orientasi/ukuran layar berubah, supaya jendelanya
+    // tidak "tertinggal" berukuran portrait saat layar diputar ke landscape.
+    val cfg = LocalConfiguration.current
+    key(cfg.orientation, cfg.screenWidthDp, cfg.screenHeightDp) {
+        Dialog(
+            onDismissRequest = onClose,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        ) {
+            FullScreenDialogWindow()
+            Box(Modifier.fillMaxSize().background(Color(0xFF050909))) {
+                Crossfade(targetState = ready, animationSpec = tween(500), label = "launcher") { isReady ->
+                    if (!isReady) SplashPhase() else LauncherPhase(games, selectedPkg, listShown, status, onSelect, onStart, onOptimize, onDisplay, onReload, onClose)
+                }
             }
+        }
+    }
+}
+
+/** Paksa jendela dialog memenuhi seluruh layar (termasuk area notch/status bar) dan sembunyikan system bar. */
+@Composable
+private fun FullScreenDialogWindow() {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        window.setBackgroundDrawable(ColorDrawable(0xFF050909.toInt()))
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.also {
+                it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, view).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
     }
 }
