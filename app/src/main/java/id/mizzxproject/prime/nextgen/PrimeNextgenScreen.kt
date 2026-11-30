@@ -16,7 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+<<<<<<< HEAD
 import androidx.compose.ui.unit.sp
+=======
+import androidx.compose.material3.HorizontalDivider
+>>>>>>> 1c1c140b9ec9a72a31ad0b4ad0ea61f2b9d13b44
 import id.mizzxproject.prime.core.AppItem
 import id.mizzxproject.prime.core.GameDb
 import id.mizzxproject.prime.service.PrimeGameOverlayService
