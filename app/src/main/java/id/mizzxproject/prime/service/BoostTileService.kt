@@ -5,23 +5,27 @@ import android.os.Handler
 import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import id.mizzxproject.prime.core.Optimizer
 import id.mizzxproject.prime.core.PrimeStore
-import id.mizzxproject.prime.boost.BoostEngine
+import id.mizzxproject.prime.vvip.License
 
-/** Tombol "PRIME Boost" 1 ketuk di panel Quick Settings. */
+/** Pintasan "PRIME Boost" 1 ketuk di panel Quick Settings. Hanya jalan bila lisensi valid. */
 class BoostTileService : TileService() {
 
     override fun onStartListening() {
-        setTile(Tile.STATE_INACTIVE, "PRIME Boost", "Ketuk untuk optimasi")
+        if (License.tier(applicationContext) == null) setTile(Tile.STATE_UNAVAILABLE, "PRIME Boost", "Aktifkan lisensi")
+        else setTile(Tile.STATE_INACTIVE, "PRIME Boost", "Ketuk untuk optimasi")
     }
 
     override fun onClick() {
         val ctx = applicationContext
+        if (License.tier(ctx) == null) return
         setTile(Tile.STATE_ACTIVE, "Memproses...", "")
         Thread {
             val result = try {
-                val r = BoostEngine.quickBoost(ctx, PrimeStore(ctx), "tile")
-                if (r.executed) "-${r.freedMb} MB" else "Ditahan"
+                val store = PrimeStore(ctx)
+                val r = Optimizer.boost(ctx, store, store.mode)
+                if (r.ran) "-${r.freedMb} MB" else "Ditahan"
             } catch (e: Exception) { "Gagal" }
             Handler(Looper.getMainLooper()).post { setTile(Tile.STATE_INACTIVE, "PRIME Boost", result) }
         }.start()

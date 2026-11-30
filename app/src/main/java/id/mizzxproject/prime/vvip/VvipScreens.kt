@@ -7,7 +7,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -27,32 +26,35 @@ fun UpsellDialog(feature: Feature, onPlans: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Pal.surface,
-        title = { Text("Fitur ${feature.min.label}") },
+        title = { Text("Fitur ${feature.min.label}", fontFamily = FontFamily.Monospace) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(feature.title, fontWeight = FontWeight.Medium)
                 Text(feature.desc, color = Pal.muted)
-                Text(
-                    if (feature.min == Tier.EXPERIENCE) "Tersedia di paket Experience dan Lifetime."
-                    else "Tersedia di paket Pro, Experience, dan Lifetime.",
-                    fontSize = 13.sp
-                )
+                Text("Tersedia di paket Experience dan Lifetime.", fontSize = 13.sp)
             }
         },
-        confirmButton = { TextButton(onClick = onPlans) { Text("Lihat Prime VVIP", color = Pal.accent) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Nanti", color = Pal.muted) } }
+        confirmButton = { TextButton(onClick = onPlans) { Text("LIHAT PAKET", color = Pal.accent) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("NANTI", color = Pal.muted) } }
     )
 }
 
-/** PRIME VVIP: paket dan aktivasi key (sistem lisensi lama, tidak berubah). */
+/**
+ * Layar lisensi & paket berbayar. [locked] = belum ada key valid: ini satu-satunya layar yang bisa dibuka.
+ * Sistem lisensi (License.kt) tidak berubah: key offline terikat ID perangkat, ditandatangani ECDSA.
+ */
 @Composable
-fun VvipScreen(tier: Tier, lic: License.Result.Ok?, failReason: String?, onChanged: () -> Unit) {
+fun VvipScreen(
+    tier: Tier?, lic: License.Result.Ok?, failReason: String?, locked: Boolean,
+    onBack: (() -> Unit)?, onChanged: () -> Unit, onLogout: () -> Unit
+) {
     val ctx = LocalContext.current
     val deviceId = remember { License.deviceId(ctx) }
     var key by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var copied by remember { mutableStateOf(false) }
     var ok by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf(false) }
 
     fun clipboard() = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
@@ -66,84 +68,103 @@ fun VvipScreen(tier: Tier, lic: License.Result.Ok?, failReason: String?, onChang
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        ScreenTitle("PRIME VVIP", Config.TAGLINE)
-        Hint("Basic gratis untuk semua pengguna. Pro, Experience, dan Lifetime membuka fitur tambahan lewat key lisensi.")
-
-        Panel(glow = true) {
-            CardLabel("Paket kamu")
-            Text(
-                tier.label + if (lic != null && tier != Tier.BASIC) " · ${License.expiryText(lic.expiryDay)}" else "",
-                fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = Pal.accent
+    Box(Modifier.fillMaxSize()) {
+        CyberBackdrop()
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (onBack != null) {
+                Text("‹ KEMBALI", color = Pal.accent, fontFamily = FontFamily.Monospace, fontSize = 13.sp,
+                    modifier = Modifier.clickable { onBack() }.padding(vertical = 4.dp))
+            }
+            ScreenTitle("PRIME VVIP", if (locked) "Lisensi diperlukan" else Config.TAGLINE)
+            Hint(
+                if (locked) "Semua paket berbayar. Masukkan key lisensi untuk membuka Gaming Control Center."
+                else "Pro, Experience, dan Lifetime dibuka lewat key lisensi."
             )
-            if (failReason != null && lic == null) Text("$failReason Kembali ke Basic.", color = Pal.danger, fontSize = 13.sp)
-        }
 
-        Plans.all.forEach { plan ->
-            val current = plan.tier == tier
-            Panel(glow = current) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(plan.tier.label, Modifier.weight(1f), fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                    if (current) StatusPill("Aktif", Pal.accent)
-                }
-                Text(Config.price(plan.tier), color = Pal.accent, fontWeight = FontWeight.Medium)
-                Hint(plan.tagline)
-                Spacer(Modifier.height(2.dp))
-                plan.items.forEach { Text("• $it", fontSize = 13.sp) }
-                if (plan.tier.rank > tier.rank && Config.contactReady()) {
-                    Spacer(Modifier.height(6.dp))
-                    PrimaryButton("Beli ${plan.tier.label}", Modifier.fillMaxWidth()) {
-                        Config.openContact(ctx, deviceId, plan.tier.label)
+            Panel(glow = true) {
+                CardLabel("Paket kamu")
+                Text(
+                    if (tier == null) "Belum aktif" else tier.label + if (lic != null) " · ${License.expiryText(lic.expiryDay)}" else "",
+                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Pal.accent
+                )
+                if (failReason != null && lic == null) Text(failReason, color = Pal.danger, fontSize = 13.sp)
+            }
+
+            Plans.all.forEach { plan ->
+                val current = plan.tier == tier
+                Panel(glow = current) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(plan.tier.label.uppercase(), Modifier.weight(1f), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        if (current) StatusPill("Aktif", Pal.accent)
+                    }
+                    Text(Config.price(plan.tier), color = Pal.accent, fontWeight = FontWeight.Medium)
+                    Hint(plan.tagline)
+                    Spacer(Modifier.height(2.dp))
+                    plan.items.forEach { Text("› $it", fontSize = 13.sp) }
+                    if (plan.tier.rank > (tier?.rank ?: 0) && Config.contactReady()) {
+                        Spacer(Modifier.height(6.dp))
+                        PrimaryButton("Beli ${plan.tier.label}", Modifier.fillMaxWidth()) {
+                            Config.openContact(ctx, deviceId, plan.tier.label)
+                        }
                     }
                 }
             }
-        }
 
-        Panel {
-            CardLabel("Aktifkan key")
-            Hint("Kirim ID perangkat ini saat beli. Key hanya berlaku di HP ini.")
-            Surface(
-                shape = RoundedCornerShape(14.dp), color = Pal.surfaceHi,
-                border = BorderStroke(1.dp, Pal.line),
-                modifier = Modifier.fillMaxWidth().clickable {
-                    clipboard().setPrimaryClip(ClipData.newPlainText("device", deviceId)); copied = true
+            Panel {
+                CardLabel("Aktifkan key")
+                Hint("Kirim ID perangkat ini saat beli. Key hanya berlaku di HP ini.")
+                Surface(
+                    shape = cut(12.dp, 12.dp), color = Pal.surfaceHi,
+                    border = BorderStroke(1.dp, Pal.line),
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        clipboard().setPrimaryClip(ClipData.newPlainText("device", deviceId)); copied = true
+                    }
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(deviceId, Modifier.weight(1f), fontFamily = FontFamily.Monospace, fontSize = 16.sp, letterSpacing = 1.sp)
+                        Text(if (copied) "Tersalin" else "Salin", color = Pal.accent, fontSize = 12.sp)
+                    }
                 }
-            ) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(deviceId, Modifier.weight(1f), fontFamily = FontFamily.Monospace, fontSize = 16.sp, letterSpacing = 1.sp)
-                    Text(if (copied) "Tersalin" else "Salin", color = Pal.accent, fontSize = 12.sp)
-                }
-            }
-            OutlinedTextField(
-                value = key, onValueChange = { key = it; error = null; ok = null },
-                placeholder = { Text("Tempel key di sini", color = Pal.muted) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
-                shape = RoundedCornerShape(14.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Pal.text),
-                isError = error != null,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Pal.accent, unfocusedBorderColor = Pal.line,
-                    errorBorderColor = Pal.danger, cursorColor = Pal.accent,
-                    focusedContainerColor = Pal.surface, unfocusedContainerColor = Pal.surface,
-                    errorContainerColor = Pal.surface
+                OutlinedTextField(
+                    value = key, onValueChange = { key = it; error = null; ok = null },
+                    placeholder = { Text("Tempel key di sini", color = Pal.muted) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                    shape = cut(12.dp, 12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                    textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Pal.text),
+                    isError = error != null,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Pal.accent, unfocusedBorderColor = Pal.line,
+                        errorBorderColor = Pal.danger, cursorColor = Pal.accent,
+                        focusedContainerColor = Pal.surface, unfocusedContainerColor = Pal.surface,
+                        errorContainerColor = Pal.surface
+                    )
                 )
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(error ?: ok ?: "", color = if (error != null) Pal.danger else Pal.accent, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = {
-                    val t = clipboard().primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
-                    if (t.isNotBlank()) { key = t; error = null; ok = null }
-                }) { Text("Tempel", color = Pal.accent, fontSize = 12.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(error ?: ok ?: "", color = if (error != null) Pal.danger else Pal.accent, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        val t = clipboard().primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
+                        if (t.isNotBlank()) { key = t; error = null; ok = null }
+                    }) { Text("Tempel", color = Pal.accent, fontSize = 12.sp) }
+                }
+                PrimaryButton("Aktifkan", Modifier.fillMaxWidth(), enabled = key.isNotBlank()) { submit() }
+                if (Config.contactReady()) {
+                    GhostButton("Minta key via chat", Modifier.fillMaxWidth()) { Config.openContact(ctx, deviceId) }
+                }
             }
-            PrimaryButton("Aktifkan", Modifier.fillMaxWidth(), enabled = key.isNotBlank()) { submit() }
-            if (Config.contactReady()) {
-                GhostButton("Minta key via chat", Modifier.fillMaxWidth()) { Config.openContact(ctx, deviceId) }
-            }
+            if (lic != null) GhostButton("Hapus lisensi dari HP ini", Modifier.fillMaxWidth()) { confirm = true }
+            Spacer(Modifier.navigationBarsPadding().height(8.dp))
         }
-        Spacer(Modifier.height(8.dp))
     }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        containerColor = Pal.surface,
+        title = { Text("Hapus lisensi?") },
+        text = { Text("Key dihapus dari HP ini dan app terkunci lagi. Masukkan key lagi untuk membukanya.") },
+        confirmButton = { TextButton(onClick = { confirm = false; onLogout() }) { Text("Hapus", color = Pal.danger) } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Batal", color = Pal.muted) } }
+    )
 }

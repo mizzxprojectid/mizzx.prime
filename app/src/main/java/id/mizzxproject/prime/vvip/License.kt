@@ -11,8 +11,8 @@ import java.security.spec.X509EncodedKeySpec
 /**
  * Lisensi offline: key = base64url(payload) + "." + base64url(tanda tangan ECDSA P-256).
  * payload = "<ID-PERANGKAT>|<hari-kedaluwarsa>|<paket>"  (0 = permanen).
- * paket: B = Basic, P = Pro, E = Experience, L = Lifetime (selalu permanen).
- * Key lama tanpa kolom paket dianggap Pro. Basic gratis dan tidak butuh key.
+ * paket: P = Pro, E = Experience, L = Lifetime (selalu permanen). Semua paket berbayar.
+ * Key lama tanpa kolom paket dianggap Pro. Tidak ada paket gratis: tanpa key app terkunci.
  * Key hanya bisa dibuat pemilik (private key ada di keygen, tidak ikut di APK)
  * dan hanya berlaku di 1 HP karena terikat ID perangkat.
  */
@@ -53,7 +53,7 @@ object License {
             if (f[0] != deviceId(ctx)) return Result.Fail("Key ini untuk perangkat lain.")
             val exp = f[1].toLongOrNull() ?: return Result.Fail("Key tidak valid.")
             val tier = if (f.size == 2) Tier.PRO else when (f[2]) {
-                "B" -> Tier.BASIC
+                "B" -> return Result.Fail("Paket Basic sudah tidak tersedia.")
                 "P" -> Tier.PRO
                 "E" -> Tier.EXPERIENCE
                 "L" -> Tier.LIFETIME
@@ -80,8 +80,8 @@ object License {
         return r
     }
 
-    /** Paket aktif. Tanpa key (atau key kedaluwarsa) = Basic gratis. */
-    fun tier(ctx: Context): Tier = (current(ctx) as? Result.Ok)?.tier ?: Tier.BASIC
+    /** Paket aktif, atau null bila belum ada key valid (app terkunci). */
+    fun tier(ctx: Context): Tier? = (current(ctx) as? Result.Ok)?.tier
 
     fun logout(ctx: Context) { prefs(ctx).edit().clear().apply() }
 

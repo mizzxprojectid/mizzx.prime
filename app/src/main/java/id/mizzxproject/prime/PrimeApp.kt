@@ -3,12 +3,10 @@ package id.mizzxproject.prime
 import android.app.Application
 import android.content.Context
 import android.util.Log
-import id.mizzxproject.prime.shizuku.ShizukuBridge
 
 class PrimeApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        ShizukuBridge.init(this)
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {

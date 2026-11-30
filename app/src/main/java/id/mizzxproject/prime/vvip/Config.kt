@@ -6,9 +6,9 @@ import android.net.Uri
 
 object Config {
     const val BRAND = "MIZZX PRIME"
-    const val TAGLINE = "Unlock Your Device Potential"
+    const val TAGLINE = "Gaming Control Center"
     const val SITE = "mizzxproject.id"
-    const val VERSION = "1.0.0 Flagship Edition"
+    const val VERSION = "2.0.0 Gaming Control Center"
 
     /**
      * GANTI dengan link kontakmu, contoh WhatsApp: "https://wa.me/6281234567890".
@@ -22,7 +22,6 @@ object Config {
     const val PRICE_LIFETIME = ""
 
     fun price(t: Tier): String = when (t) {
-        Tier.BASIC -> "Gratis"
         Tier.PRO -> PRICE_PRO
         Tier.EXPERIENCE -> PRICE_EXPERIENCE
         Tier.LIFETIME -> PRICE_LIFETIME
